@@ -4,10 +4,10 @@ Snap Wrap is a local Windows packing recorder. With a camera active, show an out
 
 ## Install on Windows
 
-Download [the x64 installer](release/SnapWrap-Setup-0.2.7-x64.exe) and run it. Choose a parcel storage folder during setup. The desktop app requires the Microsoft Edge WebView2 Evergreen Runtime.
+Download [the x64 installer](release/SnapWrap-Setup-0.3.1-x64.exe) and run it. Choose a parcel storage folder during setup. The desktop app requires the Microsoft Edge WebView2 Evergreen Runtime.
 
 ## Run from source
 
-With Python installed, double-click **Start Packing Recorder.cmd** to launch the browser version. Select **Try demo camera** to try the station without a webcam.
+With Python installed, double-click **Start Packing Recorder.cmd** to launch the browser version. Choose a connected camera and select **Enable camera**.
 
 The desktop entry point is `desktop/main.py`. Windows packaging dependencies and the build script are in `packaging/`. The installer is built with PyInstaller and Inno Setup.

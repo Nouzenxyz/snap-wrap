@@ -23,7 +23,7 @@ export function renderStation({
   byId("platform").disabled = byId("po").disabled = disabled || !!current;
   byId("cameraSelect").disabled =
     disabled || capturing || !!current || photoCount > 0;
-  byId("enable").disabled = byId("demo").disabled = disabled || capturing;
+  byId("enable").disabled = disabled || capturing;
   byId("libraryTab").disabled = busy || !!current;
   byId("settingsTab").disabled = busy || capturing || !!current;
   byId("submitScan").disabled = disabled || capturing;

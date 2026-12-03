@@ -1,7 +1,7 @@
 import { byId } from "./view.js";
 let watermarkTimer, watermarkStream;
-const developerCredit = "Aaron Fernandez";
-byId("developerName").textContent = developerCredit;
+const logo = new Image();
+logo.src = "./snap-wrap.png";
 
 function drawEvidence(canvas, source, tracking, capturedAt) {
   const ctx = canvas.getContext("2d");
@@ -17,7 +17,7 @@ function drawEvidence(canvas, source, tracking, capturedAt) {
   ctx.font = "bold " + size + "px Segoe UI, sans-serif";
   ctx.fillStyle = "#baf5eb";
   ctx.fillText(
-    "Snap Wrap  ·  Developed by " + developerCredit,
+    "Snap Wrap",
     pad,
     h - footer + pad,
     w - pad * 2,
@@ -36,14 +36,23 @@ export function releaseWatermark() {
   watermarkStream?.getTracks().forEach((track) => track.stop());
   watermarkStream = null;
 }
-export function watermarkedStream(tracking) {
+export async function watermarkedStream() {
+  await logo.decode();
   const canvas = document.createElement("canvas");
   canvas.width = byId("preview").videoWidth;
   canvas.height = byId("preview").videoHeight;
   if (!canvas.width || !canvas.height)
     throw Error("Wait for the camera preview and try again.");
-  const draw = () =>
-    drawEvidence(canvas, byId("preview"), tracking, new Date());
+  const ctx = canvas.getContext("2d");
+  const side = Math.max(1, Math.round(Math.min(canvas.height, canvas.width) * 0.085));
+  const inset = Math.round(side * 0.24);
+  const draw = () => {
+    ctx.drawImage(byId("preview"), 0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.drawImage(logo, canvas.width - side - inset, canvas.height - side - inset, side, side);
+    ctx.restore();
+  };
   draw();
   watermarkStream = canvas.captureStream(25);
   watermarkTimer = setInterval(draw, 40);

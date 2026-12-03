@@ -26,6 +26,7 @@ for module in (
     "station",
     "photo-draft",
     "dashboard",
+    "catalog",
     "checklist",
     "view",
     "camera",
@@ -62,6 +63,8 @@ class Handler(BaseHTTPRequestHandler):
                 args = {k: v[0].strip() for k, v in parse_qs(route.query).items()}
                 filters = {k: args[k] for k in ("start", "end", "platform", "status") if k in args}
                 try:
+                    if args.get("catalog") in ("all", "trash"):
+                        filters["catalog"] = args["catalog"]
                     if "page" in args:
                         page = int(args["page"])
                         if not 1 <= page <= 100000000:
@@ -169,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/start":
             return self.server.store.start(db, data)
         match = re.fullmatch(
-            r"/api/([a-f0-9]{16})/(chunk/\d+|photo/[a-z-]+|finish|interrupt|po|return-code|folder)",
+            r"/api/([a-f0-9]{16})/(chunk/\d+|photo/[a-z-]+|finish|interrupt|po|return-code|folder|trash|restore|purge)",
             self.path,
         )
         if not match:

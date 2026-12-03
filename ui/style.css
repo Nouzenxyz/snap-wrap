@@ -924,3 +924,21 @@ footer strong { font-weight: 650; }
 .termsBody h3 { font-size: 1rem; margin: 1.25rem 0 .3rem; }
 #termsDialog .termsBody p { line-height: 1.55; }
 #termsDialog .termsActions { flex-wrap: wrap; }
+.catalogActions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+#catalogDialog, #manageDialog { padding:clamp(16px,2vw,28px); max-height:88dvh; overflow:auto; color:inherit; }
+#catalogDialog { width:min(66rem,94vw); }
+#manageDialog { width:min(32rem,94vw); }
+:is(#catalogDialog,#manageDialog) .panelHead { padding:0 0 14px; justify-content:space-between; }
+#catalogQuery { width:min(100%,28rem); }
+.tableScroll { overflow:auto; max-height:52dvh; margin:14px 0; }
+.tableScroll table { width:100%; text-align:left; border-collapse:collapse; font-size:14px; }
+.tableScroll :is(th,td) { padding:9px 7px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.tableScroll td button { margin:2px; padding:5px 9px; }
+#manageTarget { width:100%; margin:5px 0 16px; }
+#manageStatus:not(:empty),#catalogStatus:not(:empty) { margin:12px 0; }
+.aboutGuide { padding-block:22px; }
+.aboutGuide details { width:100%; }
+.aboutGuide summary { cursor:pointer; color:var(--accent); font-weight:600; padding-block:6px; }
+.aboutGuide h3 { margin:16px 0 5px; font-size:1rem; }
+.aboutGuide li { margin-block:7px; }
+@media(max-width:500px) { header nav button { padding-inline:4px; } }

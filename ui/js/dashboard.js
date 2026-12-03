@@ -1,3 +1,4 @@
+import { setupCatalog, videoStatus } from "./catalog.js";
 import { request } from "./api.js";
 import { byId, slots, item, notice, thumbnail, focusScanner } from "./view.js";
 let selected;
@@ -45,7 +46,7 @@ function tab(active, savedParcel) {
     search(savedParcel?.id, 1, savedParcel);
     byId("query").focus({ preventScroll: true });
   } else if (active === "station") focusScanner();
-  else byId("settingsTitle").focus();
+  else byId(active + "Title").focus();
 }
 export function reviewSavedParcel(parcel) {
   byId("query").value = parcel.tracking;
@@ -127,6 +128,7 @@ async function search(openId, requestedPage = 1, savedParcel) {
       const b = item("button", "", "result");
       const title = item("span", "", "resultTitle");
       title.append(item("strong", row.tracking), item("small", row.status));
+      if (row.folderMissing || !row.hasVideo && row.status !== "Recording") title.append(item("small", videoStatus(row)));
       b.append(
         title,
         item(
@@ -177,7 +179,10 @@ function showDetail(row, editingPo) {
     ["Recording status", (row.demo ? "Demo · " : "") + row.status],
   ];
   const missingPhotos = row.slots.filter((key) => !row.photos.includes(key));
-  if (missingPhotos.length) fields.push(["Missing photos", missingPhotos.map(photoLabel).join(", ")]);
+  if (missingPhotos.length) fields.push(["Missing photos", missingPhotos.map(key => {
+    const state = row.fileStates[key];
+    return photoLabel(key) + (state === "trash" ? " (in Trash)" : state === "deleted" ? " (deleted)" : "");
+  }).join(", ")]);
   if (row.videoName) fields.push(["Video filename", row.videoName]);
   for (const [label, value] of fields)
     metadata.append(item("dt", label), item("dd", value));
@@ -200,6 +205,11 @@ function showDetail(row, editingPo) {
     download.href = "/api/" + row.id + "/export";
     download.download = "";
     heading.append(download);
+  }
+  if (row.status !== "Recording") {
+    const manage = item("button", "Manage files");
+    manage.onclick = () => manageFiles(row);
+    heading.append(manage);
   }
   if (row.canOpenFolder) {
     const openFolder = item("button", "View in File Explorer");
@@ -243,7 +253,7 @@ function showDetail(row, editingPo) {
       };
       videoPane.append(jump);
     }
-  } else videoPane.append(item("p", "No video file available."));
+  } else videoPane.append(item("p", videoStatus(row)));
   for (const [key, name, route, id, action] of [
     ["po", "PO number", "po", "editPo", "Save PO"],
     ["returnCode", "Return code", "return-code", "editReturn", "Save return code"],
@@ -307,3 +317,11 @@ byId("clear").onclick = () => {
   for (const id of Object.values(filterFields)) byId(id).value = "";
   search();
 };
+
+const manageFiles = setupCatalog(async row => {
+  byId("query").value = row.tracking;
+  for (const id of Object.values(filterFields)) byId(id).value = "";
+  await search(row.id, 1, row);
+  const video = byId("detail").querySelector("video");
+  if (video) video.play().catch(() => {});
+}, () => Promise.all([loadOverview(), search(null, page)]));

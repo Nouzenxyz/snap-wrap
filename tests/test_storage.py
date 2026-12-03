@@ -52,6 +52,54 @@ class ParcelStoreTests(unittest.TestCase):
                     b"\xff\xd8\xff" + slot.encode() + b"\xff\xd9",
                 )
 
+    def test_catalog_pages_through_every_parcel_in_recording_order(self):
+        with self.store.database() as db:
+            for index in range(43):
+                key = self.start(db, f"FICT-CATALOG-{index:02}")
+                db.execute("UPDATE parcels SET started=?, status='Interrupted' WHERE id=?",
+                           (f"2026-01-01T10:00:{index:02}", key))
+            first = self.store.search(db, "", catalog="all", limit=40)
+            rest = self.store.search(db, "", catalog="all", limit=40, offset=40)
+            self.assertEqual([r["tracking"] for r in first + rest],
+                             [f"FICT-CATALOG-{i:02}" for i in reversed(range(43))])
+
+    def test_trash_restore_purge_and_external_loss(self):
+        with self.store.database() as db:
+            key = self.start(db, "FICT-TRASH")
+            def manage(action, target):
+                return self.store.update(db, key, action, json.dumps({"target": target}))
+            with self.assertRaises(ValueError):
+                manage("trash", "parcel")
+            self.store.update(db, key, "photo/front", bytes.fromhex("ffd8ffffd9"))
+            self.store.update(db, key, "chunk/0", b"test recording")
+            self.store.update(db, key, "finish", b"{}")
+            path = self.store.media_path(db, key, "video")
+            manage("trash", "video")
+            self.assertIsNone(self.store.media_path(db, key, "video"))
+            archive = io.BytesIO()
+            self.store.export_parcel(db, key, archive)
+            self.assertEqual(set(zipfile.ZipFile(archive).namelist()), {"front.jpg", "parcel.txt"})
+            manage("trash", "parcel")
+            self.assertEqual(self.store.search(db, ""), [])
+            self.assertEqual(self.store.overview(db)["total"], 0)
+            self.assertEqual(len(self.store.search(db, "", catalog="trash")), 1)
+            manage("restore", "parcel")
+            self.assertIsNone(self.store.media_path(db, key, "video"))
+            manage("restore", "video")
+            self.assertEqual(path.read_bytes(), b"test recording")
+            manage("trash", "front")
+            manage("purge", "front")
+            self.assertFalse((path.parent / "front.jpg").exists())
+            path.unlink()
+            row, = self.store.search(db, "")
+            self.assertFalse(row["hasVideo"])
+            self.assertNotIn("video", row["fileStates"])
+            path.parent.rmdir()
+            self.assertTrue(self.store.search(db, "")[0]["folderMissing"])
+            manage("trash", "parcel")
+            manage("purge", "parcel")
+            self.assertEqual(self.store.search(db, "", catalog="trash"), [])
+
     def test_legacy_side_photo_keeps_its_original_slot(self):
         with self.store.database() as db:
             key = self.start(db, "LEGACY")

@@ -5,7 +5,6 @@ import { byId, item, notice, focusScanner } from "./view.js";
 import { photoSummary, reviewSavedParcel } from "./dashboard.js";
 import {
   stream,
-  demoTimer,
   openCamera,
   cameraOptions,
   liveCameraAvailable,
@@ -217,7 +216,6 @@ async function enableCamera(id) {
   }
 }
 byId("enable").onclick = () => enableCamera(byId("cameraSelect").value);
-byId("demo").onclick = () => enableCamera("demo");
 byId("cameraSelect").onchange = () => enableCamera(byId("cameraSelect").value);
 function abortCapture(why) {
   failure ||= why;
@@ -258,7 +256,7 @@ async function startRecording(tracking) {
     "video/webm",
   ].find((m) => MediaRecorder.isTypeSupported(m));
   if (!mime) throw Error("No supported video encoder found.");
-  recording = new MediaRecorder(watermarkedStream(tracking), {
+  recording = new MediaRecorder(await watermarkedStream(), {
     mimeType: mime,
     videoBitsPerSecond: 4000000,
   });
@@ -266,7 +264,6 @@ async function startRecording(tracking) {
     tracking,
     po: byId("po").value,
     platform: byId("platform").value,
-    demo: !!demoTimer,
     format: mime.includes("mp4") ? "mp4" : "webm",
   });
   const key = current.id;

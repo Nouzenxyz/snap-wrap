@@ -61,7 +61,7 @@
                 <strong>Camera is off</strong>
                 <div class="cameraActions">
                   <button id="enable" class="light">Enable camera</button
-                  ><button id="demo">Try demo camera</button>
+                  >
                 </div>
               </div>
             </div>
@@ -141,6 +141,7 @@
             <h1>Recording <i>dashboard</i></h1>
           </div>
         </div>
+        <div class="catalogActions"><button id="allRecordings">All recordings</button><button id="openTrash">Trash</button></div>
         <div class="metrics" aria-label="Recording totals">
           <article>
             <span>Saved today</span><strong id="todayTotal">—</strong>
@@ -224,12 +225,30 @@
             <div><h2>Terms and conditions</h2><p>Recording, storage and sharing of parcel evidence.</p></div>
             <button type="button" id="showTerms">Read terms</button>
           </div>
+          <section id="about" class="preference aboutGuide" aria-labelledby="aboutTitle">
+            <div><h2 id="aboutTitle">About Snap Wrap</h2>
+              <p>Version 0.3.1</p>
+              <p>Snap Wrap · © 2026 Nouzen Tech · Developed by Aaron Fernandez</p>
+            </div>
+            <details>
+              <summary>How to use Snap Wrap</summary>
+              <h3>Record a parcel</h3>
+              <ol><li>Choose your camera and select <strong>Enable camera</strong>. A phone connected as a Windows camera also works.</li>
+              <li>Show the outbound waybill to start recording. You can also enter the tracking number and press Enter.</li>
+              <li>Use Capture or Retake for each checklist photo. Photos taken before recording are kept as a draft on this station.</li>
+              <li>Move the waybill out of view, then present the same code again to stop and save. You can also select Stop and save.</li></ol>
+              <h3>Review and manage files</h3>
+              <p>Open Dashboard → All recordings to find a parcel, play its video, or manage its files. Trash keeps removed items on this PC until you restore them or permanently delete them. A missing-file warning means Snap Wrap cannot find the file in its expected location.</p>
+              <h3>Storage and backup</h3>
+              <p>Back up the entire Packing Data folder with Snap Wrap closed. It contains both the evidence and the parcel index. Export parcel creates a ZIP of the available files for one parcel.</p>
+            </details>
+          </section>
         </div>
       </section>
     </main>
     <footer>
       <strong>Snap Wrap</strong>
-      <span>Developed by <b id="developerName">Aaron Fernandez</b></span>
+      <span>by Nouzen Tech</span>
     </footer>
     <dialog id="termsDialog" aria-labelledby="termsTitle" data-version="1.1" closedby="none">
       <div class="termsHeading">
@@ -254,6 +273,16 @@
       <button type="button" id="acceptTerms" class="primary" disabled>Accept and continue</button>
       <button type="button" id="closeTerms" hidden>Close</button>
       </div>
+    </dialog>
+    <dialog id="catalogDialog" aria-labelledby="catalogTitle" closedby="any">
+      <div class="panelHead"><h2 id="catalogTitle">All recordings</h2><button id="closeCatalog">Close</button></div>
+      <input id="catalogQuery" aria-label="Search recordings" placeholder="Tracking number, return code or PO">
+      <div class="tableScroll"><table><thead><tr><th>Recorded</th><th>Tracking number</th><th>Marketplace</th><th>Files</th><th>Actions</th></tr></thead><tbody id="catalogRows"></tbody></table></div>
+      <p id="catalogStatus" role="status"></p>
+      <div class="catalogActions"><button id="catalogPrev">Previous</button><span id="catalogPage"></span><button id="catalogNext">Next</button></div>
+    </dialog>
+    <dialog id="manageDialog" aria-labelledby="manageTitle" closedby="any"><div class="panelHead"><h2 id="manageTitle">Manage files</h2><button id="closeManage">Close</button></div>
+      <label for="manageTarget">Item</label><select id="manageTarget"></select><div id="fileActions" class="catalogActions"></div><p id="manageStatus" role="status"></p>
     </dialog>
     <dialog id="photoDialog" aria-labelledby="photoTitle" closedby="any">
       <div class="panelHead">

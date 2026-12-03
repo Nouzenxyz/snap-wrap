@@ -1,12 +1,12 @@
 [Setup]
 AppId=SnapWrap.PackingStation
 AppName=Snap Wrap
-AppVersion=0.2.7
+AppVersion=0.3.1
 DefaultDirName={localappdata}\Programs\Snap Wrap
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 OutputDir=..\release
-OutputBaseFilename=SnapWrap-Setup-0.2.7-x64
+OutputBaseFilename=SnapWrap-Setup-0.3.1-x64
 Compression=lzma2/fast
 SolidCompression=yes
 SetupIconFile=..\ui\snap-wrap.ico

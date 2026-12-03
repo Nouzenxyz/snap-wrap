@@ -66,6 +66,8 @@ class ParcelStore:
                 ("checklist", "INTEGER NOT NULL DEFAULT 1"),
                 ("return_code", "TEXT COLLATE NOCASE NOT NULL DEFAULT ''"),
                 ("final_scan_ms", "INTEGER"),
+                ("trashed", "INTEGER NOT NULL DEFAULT 0"),
+                ("file_states", "TEXT NOT NULL DEFAULT '{}'"),
             ):
                 if name not in columns:
                     db.execute(f"ALTER TABLE parcels ADD COLUMN {name} {definition}")
@@ -82,7 +84,11 @@ class ParcelStore:
     def describe(self, row):
         folder = self.directory / row["folder"]
         slots = SLOTS if row["checklist"] == 2 else LEGACY_SLOTS
+        states = json.loads(row["file_states"])
         return {
+            "folderMissing": not folder.is_dir(),
+            "trashed": bool(row["trashed"]),
+            "fileStates": states,
             **{
                 k: row[k]
                 for k in ("id", "tracking", "po", "platform", "started", "status")
@@ -93,17 +99,17 @@ class ParcelStore:
             "demo": row["video"].startswith("DEMO_"),
             "slots": slots,
             "canOpenFolder": self.can_open_folder,
-            "photos": [s for s in slots if (folder / (s + ".jpg")).is_file()],
-            "hasVideo": (folder / row["video"]).is_file(),
+            "photos": [s for s in slots if s not in states and (folder / (s + ".jpg")).is_file()],
+            "hasVideo": "video" not in states and (folder / row["video"]).is_file(),
         }
 
     def media_path(self, db, key, kind):
         if kind not in (*SLOTS, "side-by-side", "video"):
             return None
         row = db.execute(
-            "SELECT folder, video FROM parcels WHERE id=?", (key,)
+            "SELECT folder, video, file_states FROM parcels WHERE id=? AND trashed=0", (key,)
         ).fetchone()
-        if row is None:
+        if row is None or kind in json.loads(row["file_states"]):
             return None
         filename = row["video"] if kind == "video" else kind + ".jpg"
         path = self.directory / row["folder"] / filename
@@ -113,7 +119,7 @@ class ParcelStore:
         stats = db.execute(
             """SELECT count(*) AS total,
             count(CASE WHEN status='Saved' AND substr(started,1,10)=? THEN 1 END) AS today,
-            count(CASE WHEN status='Interrupted' THEN 1 END) AS interrupted FROM parcels""",
+            count(CASE WHEN status='Interrupted' THEN 1 END) AS interrupted FROM parcels WHERE trashed=0""",
             (datetime.now().date().isoformat(),),
         ).fetchone()
         return dict(stats)
@@ -122,6 +128,8 @@ class ParcelStore:
         row = self.parcel(db, key)
         if row["status"] == "Recording":
             raise ValueError("Finish recording before exporting this parcel.")
+        if row["trashed"]:
+            raise ValueError("Restore the parcel before exporting.")
         parcel = self.describe(row)
         folder = (self.directory / row["folder"]).resolve()
         if not folder.is_relative_to(self.directory.resolve()):
@@ -148,8 +156,10 @@ class ParcelStore:
             archive.writestr("parcel.txt", "\n".join(details) + "\n")
         return re.sub(r"[^a-zA-Z0-9_-]", "_", row["tracking"])[:64] + "-" + key + ".zip"
 
-    def search(self, db, q, *, start="", end="", platform="", status="", limit=None, offset=0):
-        clauses = []
+    def search(self, db, q, *, start="", end="", platform="", status="", limit=None, offset=0, catalog=None):
+        clauses = ["trashed=0"]
+        if catalog == "trash":
+            clauses = ["(trashed=1 OR EXISTS (SELECT 1 FROM json_each(file_states) WHERE value='trash'))"]
         params = {"q": q}
         for day in (start, end):
             if day and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
@@ -172,7 +182,11 @@ class ParcelStore:
             params["status"] = status
         filters = " AND ".join(clauses) or "1"
         sql = "SELECT * FROM parcels WHERE " + filters
-        if q:
+        if catalog:
+            if q:
+                sql += " AND (instr(lower(tracking),lower(:q)) OR instr(lower(po),lower(:q)) OR instr(lower(return_code),lower(:q)))"
+            sql += " ORDER BY started DESC, rowid DESC"
+        elif q:
             sql += """ AND (instr(lower(tracking),lower(:q)) OR instr(lower(po),lower(:q))
                             OR instr(lower(return_code),lower(:q)))
                 ORDER BY CASE WHEN tracking=:q OR po=:q OR return_code=:q THEN 0
@@ -185,7 +199,7 @@ class ParcelStore:
             params["limit"] = limit if limit is not None else 40
             params["offset"] = offset
         results = [self.describe(r) for r in db.execute(sql, params)]
-        if q and not results and not offset and 4 <= len(q) <= 180:
+        if not catalog and q and not results and not offset and 4 <= len(q) <= 180:
             near = []
             term = q.casefold()
             for row in db.execute(
@@ -205,13 +219,15 @@ class ParcelStore:
             ]
         return results
 
-    def recording_folder(self, tracking, started):
+    def recording_folder(self, db, tracking, started):
         label = re.sub(r"[^\w-]+", "_", tracking).strip("_")[:48] or "Parcel"
         parent = Path(started.strftime("%Y-%m-%d"))
         name = f"{label} - {started:%H-%M-%S}"
         candidate = parent / name
         number = 1
-        while (self.directory / candidate).exists():
+        while (self.directory / candidate).exists() or db.execute(
+            "SELECT 1 FROM parcels WHERE folder=?", (str(candidate),)
+        ).fetchone():
             number += 1
             candidate = parent / f"{name} ({number})"
         return candidate
@@ -236,7 +252,7 @@ class ParcelStore:
         stem = f"{now:%Y-%m-%d_%H-%M-%S}_{safe}"
         if body.get("demo") is True:
             stem = "DEMO_" + stem
-        folder = self.recording_folder(tracking, now)
+        folder = self.recording_folder(db, tracking, now)
         (self.directory / folder).mkdir(parents=True)
         db.execute(
             """INSERT INTO parcels
@@ -255,9 +271,60 @@ class ParcelStore:
         )
         return self.describe(self.parcel(db, key))
 
+    def manage(self, db, row, action, data):
+        if row["status"] == "Recording":
+            raise ValueError("Finish the recording before managing its files.")
+        target = field(json.loads(data), "target", True)
+        parcel = self.describe(row)
+        if target not in ("parcel", "video", *parcel["slots"]):
+            raise ValueError("Unknown file.")
+        states = parcel["fileStates"]
+        whole = target == "parcel"
+        if not whole and row["trashed"]:
+            raise ValueError("Restore the parcel before managing individual files.")
+        in_trash = bool(row["trashed"]) if whole else states.get(target) == "trash"
+        if action == "trash":
+            if in_trash:
+                return parcel
+            if not whole and not self.media_path(db, row["id"], target):
+                raise ValueError("This file is unavailable.")
+            if not whole:
+                states[target] = "trash"
+        elif not in_trash:
+            raise ValueError("This item is no longer in Trash.")
+        elif action == "restore":
+            if not whole:
+                del states[target]
+        elif action == "purge":
+            # Only unlink the indexed evidence inside this parcel. Leave unrelated files alone.
+            root = self.directory.resolve()
+            folder = root / row["folder"]
+            if folder.resolve() != folder or root not in folder.parents:
+                raise ValueError("Parcel folder is unavailable.")
+            targets = ("video", *parcel["slots"]) if whole else (target,)
+            for kind in targets:
+                name = row["video"] if kind == "video" else kind + ".jpg"
+                path = folder / name
+                if path.parent != folder or path.resolve() != path:
+                    raise ValueError("Unexpected evidence path.")
+                path.unlink(missing_ok=True)
+            if whole:
+                if folder.is_dir() and not any(folder.iterdir()):
+                    folder.rmdir()
+                db.execute("DELETE FROM parcels WHERE id=?", (row["id"],))
+                return {"deleted": True}
+            states[target] = "deleted"
+        db.execute("UPDATE parcels SET trashed=?, file_states=? WHERE id=?",
+                   (int(whole and action == "trash"), json.dumps(states), row["id"]))
+        return self.describe(self.parcel(db, row["id"]))
+
     def update(self, db, key, action, data):
         row = self.parcel(db, key)
         folder = self.directory / row["folder"]
+        if action in ("trash", "restore", "purge"):
+            return self.manage(db, row, action, data)
+        if row["trashed"]:
+            raise ValueError("Restore this parcel first.")
         if action == "folder":
             if not self.can_open_folder:
                 raise ValueError("Open File Explorer from the Windows packing station.")

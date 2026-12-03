@@ -84,6 +84,64 @@ async function ready() {
     document.querySelector("#slots button") && !document.querySelector("#scan").disabled);
 }
 
+async function management() {
+  const tracking = "FICT-MANAGE";
+  assert.equal(await page.locator("#demo").count(), 0);
+  assert.deepEqual(await page.locator("header nav button").allTextContents(), ["Packing station", "Dashboard", "Settings"]);
+  await page.locator("#settingsTab").click();
+  const guide = page.locator("#about details");
+  assert.equal(await guide.evaluate(el => el.open), false);
+  await guide.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  assert.ok(await guide.getByRole("heading", {name:"Storage and backup"}).isVisible());
+  await page.keyboard.press("Enter");
+  assert.equal(await guide.evaluate(el => el.open), false);
+  assert.match(await page.locator("#about").innerText(), /Version 0\.3\.1/);
+  assert.match(await page.locator("#about").innerText(), /Nouzen Tech.*Developed by Aaron Fernandez/);
+  await page.locator("#stationTab").click();
+  await demo();
+  await capture("Item front");
+  await scan(tracking);
+  await state("Recording");
+  await stopAndSave(tracking);
+  await page.locator("#libraryTab").click();
+  await page.locator("#allRecordings").click();
+  await page.locator("#catalogQuery").fill(tracking);
+  await page.locator("#catalogRows").getByRole("button", {name:"Play"}).click();
+  await page.waitForFunction(() => document.querySelector("#detail video")?.currentTime > 0.15);
+  const pixels = await page.locator("#detail video").evaluate(video => {
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0);
+    const baseline = ctx.getImageData(10, canvas.height - 10, 1, 1).data;
+    const side = Math.round(Math.min(canvas.width, canvas.height) * 0.085);
+    const inset = Math.round(side * 0.24);
+    const region = ctx.getImageData(canvas.width-side-inset, canvas.height-side-inset, side, side).data;
+    let peak = 0;
+    for (let i=0; i<region.length; i+=4) peak = Math.max(peak, region[i]-baseline[0]);
+    const reference = ctx.getImageData(10, canvas.height / 2, 1, 1).data;
+    return { peak, footerDifference: Math.max(...[0,1,2].map(c => Math.abs(reference[c]-baseline[c]))) };
+  });
+  console.log("Decoded watermark", pixels);
+  assert.ok(pixels.footerDifference < 8, "No footer strip in saved video");
+  assert.ok(pixels.peak>30 && pixels.peak<100, "Translucent logo in decoded lower-right video pixels");
+  await page.locator("#detail").getByRole("button", {name:"Manage files"}).click();
+  await page.locator("#manageTarget").selectOption("video");
+  await page.getByRole("button", {name:"Move to Trash",exact:true}).click();
+  await page.getByRole("button", {name:"Confirm move to trash"}).click();
+  await page.locator("#results").getByText("Video in Trash").waitFor();
+  await page.locator("#openTrash").click();
+  await page.locator("#catalogRows").getByRole("button", {name:"Manage files"}).click();
+  await page.getByRole("button", {name:"Restore",exact:true}).click();
+  await page.getByRole("button", {name:"Confirm restore"}).click();
+  await page.locator("#catalogStatus").getByText("No matching items.").waitFor();
+  await page.locator("#closeCatalog").click();
+  await page.locator("#detail video").waitFor();
+  console.log("Passed About, recording list, playback, video removal and restoration.");
+}
+
 async function motion() {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   for (const [tab, direction] of [["library","forward"],["settings","forward"],["station","back"]]) {
@@ -136,7 +194,30 @@ async function stationFit() {
 }
 
 async function demo() {
-  await page.locator("#demo").click();
+  await page.evaluate(() => {
+navigator.mediaDevices.getUserMedia = async () => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1280;
+  canvas.height = 720;
+  const ctx = canvas.getContext("2d");
+  function draw() {
+    ctx.fillStyle = "#163c32";
+    ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillStyle = "#daecae";
+    ctx.font = "bold 64px Segoe UI";
+    ctx.fillText("Demo camera", 80, 280);
+    ctx.fillStyle = "white";
+    ctx.font = "32px Segoe UI";
+    ctx.fillText("Simulated packing footage", 80, 350);
+    ctx.fillText(new Date().toLocaleTimeString(), 80, 440);
+  }
+  draw();
+  const feed = canvas.captureStream(10);
+  setInterval(draw, 100);
+  return feed;
+}
+  });
+  await page.locator("#enable").click();
   await page.waitForFunction(() => document.querySelector("#preview").readyState >= 2);
   await ready();
 }
@@ -642,8 +723,8 @@ async function manualReview() {
 
 async function main() {
   const check = process.argv[2];
-  if (["desktop", "desktopFit", "desktopPopups"].includes(check)) return desktopCheck(check);
-  const checks = { drafts, search, short, handsFree, manualReview, terms, stationFit, motion };
+  if (["desktop", "desktopFit", "desktopPopups", "desktopManagement"].includes(check)) return desktopCheck(check);
+  const checks = { drafts, search, short, handsFree, manualReview, terms, stationFit, motion, management };
   assert.ok(Object.hasOwn(checks, check), "Choose a supported Chrome check.");
   temp = await fs.mkdtemp(path.join(os.tmpdir(), "snap-wrap-check-"));
   const data = path.join(temp, "parcels");
@@ -737,6 +818,11 @@ async function desktopCheck(check) {
     await page.locator("#agreeTerms").check();
     await page.locator("#acceptTerms").click();
     await ready();
+    if (check === "desktopManagement") {
+      await management();
+      await closeApp();
+      return;
+    }
     if (check === "desktopPopups") {
       await page.locator("#settingsTab").click();
       await page.locator("#showTerms").click();
