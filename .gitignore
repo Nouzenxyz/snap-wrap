@@ -1,0 +1,17 @@
+# Publish the application, tests, packaging scripts, and current installer.
+# Evidence, station profiles, local build tools, and other workspace folders stay local.
+/*
+!/.gitignore
+!/README.md
+!/recorder.py
+!/Start Packing Recorder.cmd
+!/desktop/
+!/packaging/
+!/snapwrap/
+!/tests/
+!/ui/
+!/release/
+/release/*
+!/release/SnapWrap-Setup-0.2.3-x64.exe
+__pycache__/
+*.py[cod]

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Snap Wrap · Packing recorder</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span> Snap Wrap
+      </div>
+      <nav aria-label="Workspace">
+        <button id="stationTab" class="tab chosen">Packing station</button
+        ><button id="libraryTab" class="tab">Dashboard</button>
+        <button id="settingsTab" class="tab">Settings</button>
+      </nav>
+      <span class="local"><i></i> Local storage</span>
+    </header>
+    <main>
+      <section id="launchHelp" hidden>
+        <div class="heading"><h1>Open the local recorder</h1></div>
+        <p>
+          Double-click <strong>Start Packing Recorder.cmd</strong> in the
+          project folder. Keep the command window open while packing.
+        </p>
+        <a href="http://127.0.0.1:8765/">Open the running packing station</a>
+      </section>
+      <div id="message" role="status" aria-live="polite" hidden></div>
+      <section id="station">
+        <div class="heading">
+          <div>
+            <h1>Packing <i>station</i></h1>
+          </div>
+          <div class="stationSwitch segment" aria-label="Station view">
+            <button type="button" id="recordView" aria-pressed="true">
+              Record</button
+            ><button type="button" id="photosView" aria-pressed="false">
+              Photos
+            </button>
+          </div>
+          <span id="state" class="pill">Standby</span>
+        </div>
+        <div class="workspace">
+          <article class="panel camera">
+            <div class="panelHead">
+              <h2 id="previewTitle">Camera preview</h2>
+              <div id="recordingFeedback" hidden>
+                <strong id="scanCue" role="status"></strong>
+                <span id="recordingTracking"></span>
+              </div>
+              <span id="timer">00:00</span>
+            </div>
+            <div class="view">
+              <video id="preview" muted autoplay playsinline></video>
+              <div id="placeholder">
+                <span class="lens" aria-hidden="true"></span>
+                <strong>Camera is off</strong>
+                <div class="cameraActions">
+                  <button id="enable" class="light">Enable camera</button
+                  ><button id="demo">Try demo camera</button>
+                </div>
+              </div>
+            </div>
+            <div class="cameraFoot">
+              <label for="cameraSelect">Camera</label
+              ><select id="cameraSelect" disabled>
+                <option>Default camera</option>
+              </select>
+            </div>
+          </article>
+          <div class="stationTools">
+            <article class="panel controls">
+              <h2>Parcel details</h2>
+              <form id="scanForm">
+                <div class="parcelFields">
+                  <div>
+                    <label for="platform">Marketplace</label
+                    ><select id="platform">
+                      <option>Shopee</option>
+                      <option>TikTok Shop</option>
+                      <option>Lazada</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="po">PO number <em>Optional</em></label
+                    ><input
+                      id="po"
+                      maxlength="180"
+                      placeholder="Enter PO number"
+                    />
+                  </div>
+                </div>
+                <label for="scan">Outbound tracking number</label
+                ><input
+                  id="scan"
+                  maxlength="180"
+                  autocomplete="off"
+                  placeholder="Scan or type the waybill"
+                  required
+                />
+                <button type="button" id="scanPhoto">Scan waybill photo</button>
+                <input
+                  type="file"
+                  id="waybillFile"
+                  accept="image/*"
+                  capture="environment"
+                  hidden
+                />
+                <p id="hint">Enable the camera to start by showing a waybill, or enter the tracking number.</p>
+                <button id="submitScan" class="primary">Start recording</button>
+                <button id="manualStop" class="primary" type="button" hidden>Stop and save</button>
+              </form>
+            </article>
+            <article class="panel checklist">
+              <div class="panelHead">
+                <div>
+                  <h2>Item photos</h2>
+                  <p id="photoHint">
+                    Choose Capture to take a photo before or during recording.
+                  </p>
+                </div>
+                <div class="cameraActions">
+                  <button type="button" id="clearPhotos" hidden>
+                    Clear photos
+                  </button>
+                  <span class="count" id="count">0 / 7</span>
+                </div>
+              </div>
+              <div id="slots"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="library" hidden>
+        <div class="heading">
+          <div>
+            <h1>Recording <i>dashboard</i></h1>
+          </div>
+        </div>
+        <div class="metrics" aria-label="Recording totals">
+          <article>
+            <span>Saved today</span><strong id="todayTotal">—</strong>
+          </article>
+          <article>
+            <span>All recordings</span><strong id="allTotal">—</strong>
+          </article>
+          <article>
+            <span>Interrupted</span><strong id="interruptedTotal">—</strong>
+          </article>
+        </div>
+        <div class="filterPanel">
+          <form id="searchForm" class="search">
+            <input
+              id="query"
+              aria-label="Search by tracking number, return code or PO"
+              placeholder="Tracking number, return code or PO"
+            /><button
+              type="button"
+              id="filterToggle"
+              aria-expanded="false"
+              aria-controls="filterFields"
+            >
+              Filters</button
+            ><button id="clear" type="button">Clear</button>
+          </form>
+          <div
+            id="filterFields"
+            hidden
+            class="searchFilters"
+            aria-label="Recording filters"
+          >
+            <label>From date<input type="date" id="startDate" /></label>
+            <label>Through date<input type="date" id="endDate" /></label>
+            <label
+              >Marketplace<select id="platformFilter">
+                <option value="">All marketplaces</option>
+                <option>Shopee</option>
+                <option>TikTok Shop</option>
+                <option>Lazada</option>
+              </select></label
+            >
+            <label
+              >Recording status<select id="statusFilter">
+                <option value="">All statuses</option>
+                <option>Saved</option>
+                <option>Interrupted</option>
+                <option>Recording</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div class="libraryGrid">
+          <article class="panel">
+            <div class="panelHead">
+              <h2 id="resultHeading">Recent parcels</h2>
+            </div>
+            <div id="results"></div>
+            <div id="resultPager" class="panelHead" hidden>
+              <button id="prevPage" type="button">Previous</button>
+              <span id="pageNumber"></span>
+              <button id="nextPage" type="button">Next</button>
+            </div>
+          </article>
+          <article id="detail" class="panel detail">
+            <p>Select a parcel to review its video and photos.</p>
+          </article>
+        </div>
+      </section>
+      <section id="settings" hidden aria-labelledby="settingsTitle">
+        <div class="heading"><h1 id="settingsTitle" tabindex="-1">Settings</h1></div>
+        <div class="panel preferences">
+          <div class="preference">
+            <div><h2>Appearance</h2><p>Choose a theme for this station.</p></div>
+            <div class="segment" role="group" aria-label="Appearance">
+              <button id="themeLight" aria-pressed="false">Light</button>
+              <button id="themeDark" aria-pressed="true">Dark</button>
+            </div>
+          </div>
+          <div class="preference">
+            <div><h2>Terms and conditions</h2><p>Recording, storage and sharing of parcel evidence.</p></div>
+            <button type="button" id="showTerms">Read terms</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <strong>Snap Wrap</strong>
+      <span>Developed by <b id="developerName">Aaron Fernandez</b></span>
+    </footer>
+    <dialog id="termsDialog" aria-labelledby="termsTitle" data-version="1.1" closedby="none">
+      <div class="termsHeading">
+        <h2 id="termsTitle" tabindex="-1" autofocus>Snap Wrap Terms of Use</h2>
+        <p>Version 1.1 &middot; Effective December 3, 2026</p>
+      </div>
+      <div class="termsBody" tabindex="0" role="region" aria-label="Terms of use">
+        <p>These terms govern your use of Snap Wrap to record packing activity and review parcel evidence. By selecting <strong>Accept and continue</strong>, you agree to the terms below.</p>
+        <h3>Authorized use</h3>
+        <p>Use this application only for parcels you are authorized to pack, verify, or review. Follow your organization&rsquo;s procedures for handling customer information and resolving order disputes.</p>
+        <h3>Camera and recording</h3>
+        <p>When the camera is active, presenting a waybill can start recording and capture a waybill photo. Removing the waybill and presenting the same code again can stop and save the recording. Position the camera to capture the parcel and keep unrelated people, documents, and screens out of view. Give any required notice before recording.</p>
+        <h3>Storage and disclosure</h3>
+        <p>Snap Wrap saves parcel records in the station&rsquo;s configured storage folder. Draft photos may also be stored in the app profile. Limit access to authorized personnel. When you export a parcel, protect the exported copy and follow your organization&rsquo;s retention, backup, and deletion procedures.</p>
+        <h3>Verification and incident reporting</h3>
+        <p>Before relying on a record, confirm that the waybill matches the parcel, the required photos are legible, and the video plays. If a record is incomplete, linked to the wrong parcel, or shared in error, report it to your station supervisor.</p>
+      </div>
+      <label id="agreement"><input type="checkbox" id="agreeTerms">I have read and agree to the Snap Wrap Terms of Use.</label>
+      <p id="termsStatus" role="status"></p>
+      <div class="termsActions">
+      <button type="button" id="declineTerms">Decline</button>
+      <button type="button" id="acceptTerms" class="primary" disabled>Accept and continue</button>
+      <button type="button" id="closeTerms" hidden>Close</button>
+      </div>
+    </dialog>
+    <dialog id="photoDialog" aria-labelledby="photoTitle" closedby="any">
+      <div class="panelHead">
+        <h2 id="photoTitle">Photo preview</h2>
+        <button id="closePhoto">Close</button>
+      </div>
+      <img id="largePhoto" alt="Full size parcel photo" />
+    </dialog>
+  </body>
+</html>
