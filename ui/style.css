@@ -63,26 +63,7 @@ header {
   font-weight: 650;
   letter-spacing: -0.6px;
 }
-.mark {
-  width: 34px;
-  height: 34px;
-  background: var(--accent);
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  color: #193625;
-}
-.mark::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border: 1.6px solid;
-  border-radius: 3px;
-  transform: rotate(-12deg);
-  box-shadow:
-    2px 2px 0 var(--accent),
-    3.5px 3.5px 0 currentColor;
-}
+.mark { object-fit: contain; }
 .local {
   justify-self: end;
   color: var(--muted);
@@ -834,7 +815,7 @@ footer strong { font-weight: 650; }
 [data-theme="light"] :is(nav,.segment,.pill,.thumb,.photoAction) { background: #eaf1e8; border-color: var(--line); }
 [data-theme="light"] :is(button,input,select) { background: #fff; border-color: #aabaaa; }
 [data-theme="light"] :is(nav,.segment) button { background: transparent; }
-[data-theme="light"] :is(.tab.chosen,.segment [aria-pressed="true"],.primary,.light,.mark) { background: #325c40; color: #fff; }
+[data-theme="light"] :is(.tab.chosen,.segment [aria-pressed="true"],.primary,.light) { background: #325c40; color: #fff; }
 [data-theme="light"] button:hover:enabled { background: #dbe9da; color: #1a3724; }
 [data-theme="light"] input::placeholder { color: #617367; }
 [data-theme="light"] .result { border-color: var(--line); }

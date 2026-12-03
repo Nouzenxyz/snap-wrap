@@ -15,6 +15,8 @@ from urllib.parse import parse_qs, urlsplit
 WEB = Path(__file__).resolve().parent.parent / "ui"
 STATIC_FILES = {
     "/": ("index.html", "text/html"),
+    "/snap-wrap.ico": ("snap-wrap.ico", "image/x-icon"),
+    "/snap-wrap.png": ("snap-wrap.png", "image/png"),
     "/app.js": ("app.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/vendor/zxing-0.21.3.min.js": ("vendor/zxing-0.21.3.min.js", "text/javascript"),

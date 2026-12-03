@@ -1,14 +1,15 @@
 [Setup]
 AppId=SnapWrap.PackingStation
 AppName=Snap Wrap
-AppVersion=0.2.3
+AppVersion=0.2.7
 DefaultDirName={localappdata}\Programs\Snap Wrap
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 OutputDir=..\release
-OutputBaseFilename=SnapWrap-Setup-0.2.3-x64
+OutputBaseFilename=SnapWrap-Setup-0.2.7-x64
 Compression=lzma2/fast
 SolidCompression=yes
+SetupIconFile=..\ui\snap-wrap.ico
 UninstallDisplayIcon={app}\SnapWrap.exe
 AppMutex=SnapWrap.Desktop
 
@@ -16,8 +17,8 @@ AppMutex=SnapWrap.Desktop
 Source: "..\dist\SnapWrap\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{userprograms}\Snap Wrap"; Filename: "{app}\SnapWrap.exe"
-Name: "{userdesktop}\Snap Wrap"; Filename: "{app}\SnapWrap.exe"; Tasks: desktopicon
+Name: "{userprograms}\Snap Wrap"; Filename: "{app}\SnapWrap.exe"; IconFilename: "{app}\_internal\ui\snap-wrap.ico"; AppUserModelID: "SnapWrap.PackingStation"
+Name: "{userdesktop}\Snap Wrap"; Filename: "{app}\SnapWrap.exe"; IconFilename: "{app}\_internal\ui\snap-wrap.ico"; AppUserModelID: "SnapWrap.PackingStation"; Tasks: desktopicon
 
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked

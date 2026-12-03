@@ -4,7 +4,7 @@ Snap Wrap is a local Windows packing recorder. With a camera active, show an out
 
 ## Install on Windows
 
-Download [the x64 installer](release/SnapWrap-Setup-0.2.3-x64.exe) and run it. Choose a parcel storage folder during setup. The desktop app requires the Microsoft Edge WebView2 Evergreen Runtime.
+Download [the x64 installer](release/SnapWrap-Setup-0.2.7-x64.exe) and run it. Choose a parcel storage folder during setup. The desktop app requires the Microsoft Edge WebView2 Evergreen Runtime.
 
 ## Run from source
 

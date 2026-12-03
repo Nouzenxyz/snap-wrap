@@ -12,6 +12,6 @@
 !/ui/
 !/release/
 /release/*
-!/release/SnapWrap-Setup-0.2.3-x64.exe
+!/release/SnapWrap-Setup-0.2.7-x64.exe
 __pycache__/
 *.py[cod]

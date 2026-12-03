@@ -12,7 +12,7 @@ from pathlib import Path
 import webview
 
 from recorder import RecorderServer
-from snapwrap.http import PhonePreview
+from snapwrap.http import PhonePreview, WEB
 from snapwrap.storage import ParcelStore
 
 
@@ -35,6 +35,8 @@ def evidence_directory(home):
 
 
 def run():
+    # Match the installed shortcut so Explorer uses the station icon on the taskbar.
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("SnapWrap.PackingStation")
     home = Path(os.environ.get("SNAP_WRAP_HOME") or Path(os.environ["LOCALAPPDATA"]) / "Snap Wrap")
     home.mkdir(parents=True, exist_ok=True)
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -83,7 +85,7 @@ def run():
                 return True
 
             window.events.closing += can_close
-            webview.start(gui="edgechromium", private_mode=False, storage_path=str(home / "WebView2"))
+            webview.start(icon=str(WEB / "snap-wrap.ico"), gui="edgechromium", private_mode=False, storage_path=str(home / "WebView2"))
         finally:
             server.shutdown()
             worker.join()
